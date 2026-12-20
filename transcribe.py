@@ -104,8 +104,18 @@ if japanese_audio is None:
             break
 
 
+# Otherwise fall back to the first audio track
 if japanese_audio is None:
-    print("Could not find a Japanese audio track.")
+    if not audio_streams:
+        print("No audio tracks found.")
+        sys.exit(1)
+
+    japanese_audio = audio_streams[0]["index"]
+
+    print(
+        "Could not find a Japanese audio track; "
+        "using the first audio track instead."
+    )
     print("Available audio streams:")
 
     for stream in audio_streams:
@@ -115,10 +125,8 @@ if japanese_audio is None:
             f"title={stream['title']!r}"
         )
 
-    sys.exit(1)
 
-
-print(f"Using Japanese audio stream: {japanese_audio}")
+print(f"Using audio stream: {japanese_audio}")
 
 
 # ------------------------------------------------------------
