@@ -221,8 +221,8 @@ def extract_english_subtitle(video_file):
     Extract the English subtitle track to a temporary SRT.
 
     Prefers an English track whose title contains "Full",
-    then any English track. Returns None if the video has
-    no English subtitle track.
+    then any English track, then the first subtitle track.
+    Returns None if the video has no subtitle tracks.
     """
 
     print("Finding English Full subtitle track...")
@@ -301,26 +301,25 @@ def extract_english_subtitle(video_file):
                 english_stream = stream["index"]
                 break
 
-    if english_stream is None:
+    # Otherwise take the first subtitle track, whatever its language
+    if english_stream is None and streams:
+        english_stream = streams[0]["index"]
+
         print(
             "\nNo English subtitle track found. "
-            "Writing romaji only."
+            "Using the first subtitle track instead."
         )
 
-        if streams:
-            print("\nAvailable subtitle streams:")
-
-            for stream in streams:
-                print(
-                    f"  Stream {stream['index']}: "
-                    f"language={stream['language']!r}, "
-                    f"title={stream['title']!r}"
-                )
+    if english_stream is None:
+        print(
+            "\nNo subtitle tracks found. "
+            "Writing romaji only."
+        )
 
         return None
 
     print(
-        f"Using English subtitle stream: "
+        f"Using subtitle stream: "
         f"{english_stream}"
     )
 
