@@ -18,6 +18,18 @@ DEVICE = "cuda"
 COMPUTE_TYPE = "float16"
 LANGUAGE = "ja"
 
+# Speech detection (Silero VAD). Background music lowers the
+# speech probability, so the default of 0.5 cuts out lines
+# spoken over music before Whisper ever hears them. Lower
+# catches more of those lines; too low lets more music
+# through, which can produce junk lines.
+VAD_THRESHOLD = 0.35
+
+# If a segment decodes badly (repetitive or low confidence),
+# retry it at these temperatures instead of keeping the bad
+# result or dropping it.
+TEMPERATURES = [0.0, 0.2, 0.4, 0.6]
+
 
 # ------------------------------------------------------------
 # Input
@@ -194,11 +206,12 @@ segments, info = model.transcribe(
     best_of=8,
     vad_filter=True,
     vad_parameters=dict(
+        threshold=VAD_THRESHOLD,
         min_silence_duration_ms=250,
     ),
     word_timestamps=True,
     condition_on_previous_text=False,
-    temperature=0.0,
+    temperature=TEMPERATURES,
 )
 
 
