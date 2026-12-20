@@ -217,6 +217,14 @@ def parse_srt(filename):
 # ------------------------------------------------------------
 
 def extract_english_subtitle(video_file):
+    """
+    Extract the English subtitle track to a temporary SRT.
+
+    Prefers an English track whose title contains "Full",
+    then any English track. Returns None if the video has
+    no English subtitle track.
+    """
+
     print("Finding English Full subtitle track...")
 
     result = subprocess.run(
@@ -283,31 +291,36 @@ def extract_english_subtitle(video_file):
             english_stream = stream["index"]
             break
 
-    if not english_stream:
-        #Take any stream with title nglish
-        english_stream = streams[0]["index"]
+    # Otherwise take any English track
+    if english_stream is None:
+        for stream in streams:
+            if (
+                stream["language"] in {"eng", "en", "english"}
+                or "nglish" in stream["title"]
+            ):
+                english_stream = stream["index"]
+                break
 
     if english_stream is None:
         print(
-            "\nCould not find an English subtitle "
-            "track containing 'Full'."
+            "\nNo English subtitle track found. "
+            "Writing romaji only."
         )
 
-        print("\nAvailable subtitle streams:")
+        if streams:
+            print("\nAvailable subtitle streams:")
 
-        for stream in streams:
-            print(
-                f"  Stream {stream['index']}: "
-                f"language={stream['language']!r}, "
-                f"title={stream['title']!r}"
-            )
+            for stream in streams:
+                print(
+                    f"  Stream {stream['index']}: "
+                    f"language={stream['language']!r}, "
+                    f"title={stream['title']!r}"
+                )
 
-        raise RuntimeError(
-            "English Full subtitle track not found."
-        )
+        return None
 
     print(
-        f"Using English Full subtitle stream: "
+        f"Using English subtitle stream: "
         f"{english_stream}"
     )
 
@@ -551,11 +564,15 @@ english_srt = extract_english_subtitle(
 
 try:
 
-    print("Reading English subtitles...")
+    if english_srt is not None:
+        print("Reading English subtitles...")
 
-    english_subtitles = parse_srt(
-        english_srt
-    )
+        english_subtitles = parse_srt(
+            english_srt
+        )
+
+    else:
+        english_subtitles = []
 
     # --------------------------------------------------------
     # Merge timelines
@@ -608,7 +625,8 @@ try:
 finally:
 
     # Delete temporary extracted English subtitle
-    try:
-        english_srt.unlink()
-    except Exception:
-        pass
+    if english_srt is not None:
+        try:
+            english_srt.unlink()
+        except Exception:
+            pass
