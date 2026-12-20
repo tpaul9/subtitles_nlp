@@ -17,30 +17,38 @@ VIDEO_EXTENSIONS = {
 }
 
 
-TRANSCRIBE_SCRIPT = "transcribe.py"
-ROMAJI_SCRIPT = "romaji.py"
+# Look for the step scripts next to this file, so this works
+# from any folder.
+SCRIPT_DIR = Path(__file__).resolve().parent
+TRANSCRIBE_SCRIPT = str(SCRIPT_DIR / "transcribe.py")
+ROMAJI_SCRIPT = str(SCRIPT_DIR / "romaji.py")
 
 
 def main():
 
     if len(sys.argv) != 2:
         print(
-            f"Usage: python {Path(sys.argv[0]).name} <directory>"
+            f"Usage: python {Path(sys.argv[0]).name} "
+            f"<video file or directory>"
         )
         sys.exit(1)
 
-    directory = Path(sys.argv[1])
+    target = Path(sys.argv[1])
 
-    if not directory.is_dir():
-        print(f"Directory not found: {directory}")
+    if target.is_file():
+        videos = [target]
+
+    elif target.is_dir():
+        videos = sorted(
+            f
+            for f in target.iterdir()
+            if f.is_file()
+            and f.suffix.lower() in VIDEO_EXTENSIONS
+        )
+
+    else:
+        print(f"File or directory not found: {target}")
         sys.exit(1)
-
-    videos = sorted(
-        f
-        for f in directory.iterdir()
-        if f.is_file()
-        and f.suffix.lower() in VIDEO_EXTENSIONS
-    )
 
     if not videos:
         print("No matching video files found.")
